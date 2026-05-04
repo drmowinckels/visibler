@@ -1,0 +1,66 @@
+url: ~
+template:
+  bootstrap: 5
+
+reference:
+  - title: Read and prepare
+    desc: Load a Visible CSV and split it into observations, notes, and a span summary.
+    contents:
+      - read_visible
+      - prepare_visible
+      - print.visible
+      - visible_matrix
+
+  - title: Bundled data
+    contents:
+      - visible_data
+
+  - title: Plotting
+    desc: Plain ggplot/patchwork helpers paired with each analysis.
+    contents:
+      - starts_with("plot_")
+
+  - title: Stretches and runs
+    desc: Find contiguous spans of similar days.
+    contents:
+      - longest_run
+      - rle_episodes
+      - stability_stretches
+
+  - title: Volume and snapshots
+    contents:
+      - category_counts
+      - stability_calendar
+
+  - title: Cross-tracker structure
+    desc: Relationships across many trackers at once.
+    contents:
+      - tracker_correlations
+      - cluster_trackers
+      - daily_burden
+      - anomaly_days
+
+  - title: Where things shift
+    contents:
+      - detect_change_points
+
+  - title: Cycles and capacity
+    contents:
+      - detect_cycles
+      - cycle_summary
+      - cycle_phases
+      - funcap_daily
+
+  - title: Pacing and recovery
+    contents:
+      - exertion_trackers
+      - pem_lag_correlations
+      - exertion_envelope
+      - pacing_score
+      - crash_episodes
+      - recovery_trajectory
+
+  - title: Look closer
+    contents:
+      - tracker_summary
+      - compare_trackers

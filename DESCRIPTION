@@ -1,0 +1,39 @@
+Package: visibler
+Title: Analyse Visible App Tracking Data
+Version: 0.0.0.9000
+Authors@R: 
+    person("Athanasia Mo", "Mowinckel", , "a.m.mowinckel@psykologi.uio.no", role = c("aut", "cre"),
+           comment = c(ORCID = "0000-0002-5756-0223", GitHub = "drmowinckels"))
+Description: Tools for parsing and analysing CSV exports from the Visible
+    app (<https://www.makevisible.com/>), used by people with long COVID
+    and ME/CFS to track stability, heart rate variability, exertion and
+    symptoms. Provides data preparation helpers and analytical functions
+    for stretch detection, correlation, change-point detection, menstrual
+    cycle alignment, pacing scores, crash episodes, recovery trajectories
+    and anomaly detection. Plot styling is left to the caller.
+License: MIT + file LICENSE
+URL: https://github.com/drmowinckels/visibler
+BugReports: https://github.com/drmowinckels/visibler/issues
+Encoding: UTF-8
+Language: en-GB
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3
+Suggests:
+    covr,
+    knitr,
+    rmarkdown,
+    testthat,
+    vdiffr,
+    withr
+Config/testthat/edition: 3
+Imports:
+    changepoint,
+    ggdendro,
+    ggplot2,
+    patchwork,
+    stats,
+    tidyr,
+    utils
+Depends: 
+    R (>= 3.5)
+LazyData: true

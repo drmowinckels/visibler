@@ -1,0 +1,124 @@
+---
+output: github_document
+---
+
+<!-- README.md is generated from README.Rmd. Please edit that file -->
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.path = "man/figures/README-",
+  out.width = "100%",
+  dpi = 200
+)
+```
+
+# visibler
+
+<!-- badges: start -->
+[![R-CMD-check](https://github.com/drmowinckels/visibler/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/drmowinckels/visibler/actions/workflows/R-CMD-check.yaml)
+[![Codecov test coverage](https://codecov.io/gh/drmowinckels/visibler/graph/badge.svg)](https://app.codecov.io/gh/drmowinckels/visibler)
+[![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
+<!-- badges: end -->
+
+`visibler` parses CSV exports from the [Visible](https://www.makevisible.com/) app and provides analytical helpers used by people with long COVID and ME/CFS to make sense of their tracking data — stretch detection, change-point detection, menstrual-cycle alignment, pacing scores, crash episodes, recovery trajectories and anomaly detection.
+
+The package separates **data preparation and computation** from **visualisation**. Each analysis returns a tidy data frame; each `plot_*()` returns a deliberately under-styled `ggplot` you can re-theme to match your site, report, or [WebR](https://docs.r-wasm.org/webr/) page like the [Visible Explorer](https://github.com/drmowinckels/visible).
+
+## Installation
+
+```r
+# install.packages("pak")
+pak::pak("drmowinckels/visibler")
+```
+
+## Quick start
+
+The package ships with `visible_data`, a synthetic three-year export you can use to explore the API without your own file:
+
+```{r quick-start}
+library(visibler)
+
+v <- prepare_visible(visible_data)
+v
+```
+
+When you have your own CSV from the Visible app, swap `visible_data` for `read_visible("visible.csv")`.
+
+```{r snapshots}
+head(category_counts(v))
+
+stability_stretches(v)
+```
+
+Cross-tracker analyses share a wide matrix:
+
+```{r matrix}
+m <- visible_matrix(v)
+dim(m)
+
+head(daily_burden(m))
+```
+
+Change-point, cycle and pacing helpers take the prepared `visible` object:
+
+```{r analyses, eval = FALSE}
+detect_change_points(v)
+detect_cycles(v)
+cycle_summary(v)
+funcap_daily(v)
+
+pem_lag_correlations(v)
+exertion_envelope(v)
+pacing_score(v)
+crash_episodes(v)
+recovery_trajectory(v)
+
+tracker_summary(v, "Stability Score")
+compare_trackers(v, "HR Variability", "Stability Score")
+```
+
+Each function returns a tidy data frame (or short list).
+
+## Plotting
+
+Every analysis has a paired `plot_*()` helper that returns a plain `ggplot`:
+
+```{r plot-trends, fig.alt = "Faceted line chart of HRV, Resting HR and Stability Score over three years", message = FALSE}
+plot_trends(v, stretches = stability_stretches(v))
+```
+
+```{r plot-pacing, fig.alt = "Filled-area chart of pacing score with positive (resting) and negative (pushing) regions"}
+plot_pacing(pacing_score(v))
+```
+
+The full set:
+
+```{r plot-list, eval = FALSE}
+plot_category_counts(v)
+plot_stability_calendar(v)
+plot_trends(v, stretches = stability_stretches(v))
+plot_burden(daily_burden(m))
+plot_change_points(v)
+
+plot_correlations(tracker_correlations(m))
+plot_clusters(cluster_trackers(m))
+plot_compare(compare_trackers(v, "HR Variability", "Stability Score"))
+plot_anomalies(anomaly_days(m))
+
+plot_cycle_summary(cycle_summary(v))
+plot_funcap(funcap_daily(v))
+
+plot_pem(pem_lag_correlations(v))
+plot_envelope(exertion_envelope(v))
+plot_pacing(pacing_score(v))
+plot_crashes(crash_episodes(v))
+plot_recovery(recovery_trajectory(v))
+
+plot_tracker(v, "Stability Score")
+```
+
+## Privacy
+
+`visibler` performs all analyses locally on the data frame you hand it. The package never makes a network call.

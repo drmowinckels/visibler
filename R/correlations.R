@@ -1,0 +1,73 @@
+#' Correlation matrix of trackers
+#'
+#' Computes the pairwise correlation matrix across columns of a tracker
+#' matrix using pairwise complete observations. Optionally re-orders the
+#' matrix so that similarly-behaving trackers sit near each other (using
+#' `1 - |r|` as a distance and average-linkage hierarchical clustering).
+#'
+#' @param mat Numeric matrix from [visible_matrix()].
+#' @param reorder Whether to re-order rows and columns by clustering.
+#' @param method Correlation method (`"pearson"`, `"spearman"`, or
+#'   `"kendall"`). Defaults to `"pearson"`.
+#'
+#' @return A numeric matrix of correlations with the same dimnames as
+#'   `mat`, possibly reordered. The diagonal is set to `NA` so the caller
+#'   can locate strongest off-diagonal pairs with `which.max()` /
+#'   `which.min()`.
+#'
+#' @examples
+#' v <- prepare_visible(visible_data)
+#' m <- visible_matrix(v)
+#' if (ncol(m) >= 3L) tracker_correlations(m)[1:3, 1:3]
+#'
+#' @export
+tracker_correlations <- function(mat, reorder = TRUE, method = "pearson") {
+  if (!is.matrix(mat) || ncol(mat) < 2L) {
+    stop("`mat` must be a matrix with at least two columns.", call. = FALSE)
+  }
+  cm <- suppressWarnings(
+    stats::cor(mat, use = "pairwise.complete.obs", method = method)
+  )
+  cm[is.na(cm)] <- 0
+  if (isTRUE(reorder) && ncol(cm) >= 3L) {
+    d <- stats::as.dist(1 - abs(cm))
+    ord <- stats::hclust(d, method = "average")$order
+    cm <- cm[ord, ord, drop = FALSE]
+  }
+  diag(cm) <- NA_real_
+  cm
+}
+
+#' Hierarchical clustering of trackers
+#'
+#' Wraps [stats::hclust()] over `1 - |r|` to give a tree of trackers that
+#' move similarly. Returns the bare hclust object so the caller can render
+#' it with their dendrogram tool of choice.
+#'
+#' @inheritParams tracker_correlations
+#' @param hclust_method Linkage method passed to [stats::hclust()].
+#'   Defaults to `"ward.D2"`.
+#'
+#' @return An `hclust` object.
+#'
+#' @examples
+#' v <- prepare_visible(visible_data)
+#' m <- visible_matrix(v)
+#' if (ncol(m) >= 3L) cluster_trackers(m)
+#'
+#' @export
+cluster_trackers <- function(
+  mat,
+  method = "pearson",
+  hclust_method = "ward.D2"
+) {
+  if (!is.matrix(mat) || ncol(mat) < 3L) {
+    stop("`mat` must be a matrix with at least three columns.", call. = FALSE)
+  }
+  cm <- suppressWarnings(
+    stats::cor(mat, use = "pairwise.complete.obs", method = method)
+  )
+  cm[is.na(cm)] <- 0
+  d <- stats::as.dist(1 - abs(cm))
+  stats::hclust(d, method = hclust_method)
+}

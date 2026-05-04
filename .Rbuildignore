@@ -1,0 +1,12 @@
+^LICENSE\.md$
+^\.github$
+^codecov\.yml$
+^\.lintr$
+^_pkgdown\.yml$
+^docs$
+^pkgdown$
+^cran-comments\.md$
+^\.Rproj\.user$
+^Rplots\.pdf$
+^data-raw$
+^README\.Rmd$
