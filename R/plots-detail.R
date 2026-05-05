@@ -12,58 +12,47 @@
 #' @export
 plot_tracker <- function(visible, tracker) {
   td <- tracker_summary(visible, tracker)
+  panels <- if (td$is_binary) binary_panels(td) else numeric_panels(td)
+  patchwork::wrap_plots(
+    panels$trend,
+    panels$dist,
+    panels$wday,
+    design = "AAA\nBCC"
+  ) +
+    patchwork::plot_annotation(title = tracker)
+}
 
-  if (td$is_binary) {
-    p_trend <- ggplot(
-      td$trend,
-      aes(x = week, y = rate)
-    ) +
+binary_panels <- function(td) {
+  td$dist$value <- factor(
+    td$dist$value,
+    levels = c(0, 1),
+    labels = c("Absent", "Present")
+  )
+  list(
+    trend = ggplot(td$trend, aes(x = week, y = rate)) +
       geom_col() +
       geom_smooth(method = "loess", formula = y ~ x, se = FALSE) +
-      labs(x = NULL, y = "% positive", title = "Weekly positive rate")
-
-    td$dist$value <- factor(
-      td$dist$value,
-      levels = c(0, 1),
-      labels = c("Absent", "Present")
-    )
-    p_dist <- ggplot(
-      td$dist,
-      aes(x = value, y = n)
-    ) +
+      labs(x = NULL, y = "% positive", title = "Weekly positive rate"),
+    dist = ggplot(td$dist, aes(x = value, y = n)) +
       geom_col() +
-      labs(x = NULL, y = "Days", title = "Counts")
-
-    p_wday <- ggplot(
-      td$weekday,
-      aes(x = wday, y = rate)
-    ) +
+      labs(x = NULL, y = "Days", title = "Counts"),
+    wday = ggplot(td$weekday, aes(x = wday, y = rate)) +
       geom_col() +
       labs(x = NULL, y = "% positive", title = "By day of week")
-  } else {
-    p_trend <- ggplot(
-      td$trend,
-      aes(x = odate, y = value)
-    ) +
+  )
+}
+
+numeric_panels <- function(td) {
+  list(
+    trend = ggplot(td$trend, aes(x = odate, y = value)) +
       geom_point(alpha = 0.5, size = 1.2) +
       geom_smooth(method = "loess", formula = y ~ x, se = TRUE) +
-      labs(x = NULL, y = NULL, title = "Trend over time")
-
-    p_dist <- ggplot(
-      td$dist,
-      aes(x = value)
-    ) +
+      labs(x = NULL, y = NULL, title = "Trend over time"),
+    dist = ggplot(td$dist, aes(x = value)) +
       geom_histogram(bins = 15, colour = "white") +
-      labs(x = NULL, y = "Days", title = "Distribution")
-
-    p_wday <- ggplot(
-      td$weekday,
-      aes(x = wday, y = value)
-    ) +
+      labs(x = NULL, y = "Days", title = "Distribution"),
+    wday = ggplot(td$weekday, aes(x = wday, y = value)) +
       geom_boxplot() +
       labs(x = NULL, y = NULL, title = "By day of week")
-  }
-
-  patchwork::wrap_plots(p_trend, p_dist, p_wday, design = "AAA\nBCC") +
-    patchwork::plot_annotation(title = tracker)
+  )
 }

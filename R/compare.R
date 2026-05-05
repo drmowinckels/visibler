@@ -32,35 +32,13 @@ compare_trackers <- function(visible, a, b, max_lag = 14L, min_pairs = 10L) {
     cli::cli_abort("{.arg a} and {.arg b} must be different trackers.")
   }
   obs <- visible$observations
-  available <- intersect(c(a, b), unique(obs$tracker))
-  missing_trackers <- setdiff(c(a, b), available)
-  if (length(missing_trackers) > 0L) {
-    cli::cli_abort(
-      "No observations for tracker{?s}: {.val {missing_trackers}}."
-    )
-  }
+  validate_trackers_present(c(a, b), unique(obs$tracker))
+
   pair <- obs[obs$tracker %in% c(a, b) & !is.na(obs$value), , drop = FALSE]
   pair <- aggregate(value ~ tracker + odate, pair, mean)
+  scaled <- z_score_long(pair)
+  paired <- paired_complete(pair, a, b)
 
-  scaled_parts <- lapply(split(pair, pair$tracker), function(df) {
-    mu <- mean(df$value, na.rm = TRUE)
-    sigma <- stats::sd(df$value, na.rm = TRUE)
-    df$z <- if (is.na(sigma) || sigma == 0) {
-      rep(0, nrow(df))
-    } else {
-      (df$value - mu) / sigma
-    }
-    df
-  })
-  scaled <- do.call(rbind, scaled_parts)
-  rownames(scaled) <- NULL
-
-  wide <- pivot_wider_simple(pair, names_from = "tracker", values_from = "value")
-  paired <- wide[
-    stats::complete.cases(wide[, c(a, b), drop = FALSE]),
-    ,
-    drop = FALSE
-  ]
   if (nrow(paired) < min_pairs) {
     return(list(
       scaled = scaled,
@@ -72,25 +50,52 @@ compare_trackers <- function(visible, a, b, max_lag = 14L, min_pairs = 10L) {
     ))
   }
 
-  r_pearson <- stats::cor(paired[[a]], paired[[b]], use = "complete.obs")
-  ccf_out <- stats::ccf(
-    paired[[a]],
-    paired[[b]],
-    lag.max = max_lag,
-    plot = FALSE
-  )
-  ccf_df <- data.frame(
-    lag = as.integer(ccf_out$lag),
-    r = as.numeric(ccf_out$acf)
-  )
-  best <- ccf_df[which.max(abs(ccf_df$r)), , drop = FALSE]
-  rownames(best) <- NULL
+  ccf_df <- compute_ccf(paired[[a]], paired[[b]], max_lag = max_lag)
   list(
     scaled = scaled,
     paired = paired,
-    r = r_pearson,
+    r = stats::cor(paired[[a]], paired[[b]], use = "complete.obs"),
     n_paired = nrow(paired),
     ccf = ccf_df,
-    best_lag = best
+    best_lag = reset_rownames(ccf_df[which.max(abs(ccf_df$r)), , drop = FALSE])
+  )
+}
+
+validate_trackers_present <- function(requested, available) {
+  missing_trackers <- setdiff(requested, available)
+  if (length(missing_trackers) == 0L) {
+    return(invisible())
+  }
+  cli::cli_abort(
+    "No observations for tracker{?s}: {.val {missing_trackers}}."
+  )
+}
+
+z_score_long <- function(df) {
+  parts <- lapply(split(df, df$tracker), function(part) {
+    part$z <- z_scale(part$value)
+    part
+  })
+  reset_rownames(do.call(rbind, parts))
+}
+
+paired_complete <- function(pair, a, b) {
+  wide <- pivot_wider_simple(
+    pair,
+    names_from = "tracker",
+    values_from = "value"
+  )
+  wide[
+    stats::complete.cases(wide[, c(a, b), drop = FALSE]),
+    ,
+    drop = FALSE
+  ]
+}
+
+compute_ccf <- function(x, y, max_lag) {
+  ccf_out <- stats::ccf(x, y, lag.max = max_lag, plot = FALSE)
+  data.frame(
+    lag = as.integer(ccf_out$lag),
+    r = as.numeric(ccf_out$acf)
   )
 }
