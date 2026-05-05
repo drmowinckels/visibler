@@ -19,7 +19,7 @@ plot_cycle_summary <- function(
   show_ovulation = TRUE
 ) {
   if (nrow(cycle_summary) == 0L) {
-    stop("`cycle_summary` is empty - need at least 2 cycles.", call. = FALSE)
+    cli::cli_abort("{.arg cycle_summary} is empty - need at least 2 cycles.")
   }
   phases_info <- cycle_phases()
 
@@ -85,7 +85,7 @@ plot_cycle_summary <- function(
 #' @export
 plot_funcap <- function(funcap) {
   if (nrow(funcap) == 0L) {
-    stop("`funcap` is empty - no Funcap entries available.", call. = FALSE)
+    cli::cli_abort("{.arg funcap} is empty - no Funcap entries available.")
   }
   ggplot(
     funcap,

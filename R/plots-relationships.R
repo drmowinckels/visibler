@@ -12,7 +12,7 @@
 #' @export
 plot_correlations <- function(cm) {
   if (!is.matrix(cm) || nrow(cm) == 0L) {
-    stop("`cm` must be a non-empty correlation matrix.", call. = FALSE)
+    cli::cli_abort("{.arg cm} must be a non-empty correlation matrix.")
   }
   df <- data.frame(
     var1 = factor(rownames(cm)[row(cm)], levels = rownames(cm)),
@@ -52,7 +52,7 @@ plot_correlations <- function(cm) {
 #' @export
 plot_clusters <- function(hc, strip_prefix = TRUE) {
   if (!inherits(hc, "hclust")) {
-    stop("`hc` must be an hclust object.", call. = FALSE)
+    cli::cli_abort("{.arg hc} must be an {.cls hclust} object.")
   }
   ddata <- ggdendro::dendro_data(hc, type = "rectangle")
   seg <- ggdendro::segment(ddata)
@@ -157,7 +157,7 @@ plot_compare <- function(compare, a = NULL, b = NULL) {
 #' @export
 plot_anomalies <- function(anomalies) {
   if (nrow(anomalies) == 0L) {
-    stop("`anomalies` is empty.", call. = FALSE)
+    cli::cli_abort("{.arg anomalies} is empty.")
   }
   threshold <- attr(anomalies, "min_spikes")
   ggplot(

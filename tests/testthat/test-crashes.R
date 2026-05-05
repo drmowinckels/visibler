@@ -9,6 +9,10 @@ describe("crash_episodes()", {
 
   it("classifies severity by run length", {
     out <- crash_episodes(load_sample_visible())
+    expect_setequal(
+      as.character(unique(out$severity)),
+      c("Mild", "Moderate", "Severe")
+    )
     by_severity <- split(out, out$severity)
     expect_true(all(by_severity[["Mild"]]$length == 1L))
     mod <- by_severity[["Moderate"]]$length

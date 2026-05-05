@@ -33,7 +33,7 @@ tracker_summary <- function(visible, tracker, week_start = 1L) {
   obs <- visible$observations
   sub <- obs[obs$tracker == tracker & !is.na(obs$value), , drop = FALSE]
   if (nrow(sub) == 0L) {
-    stop(sprintf("No observations for tracker '%s'.", tracker), call. = FALSE)
+    cli::cli_abort("No observations for tracker {.val {tracker}}.")
   }
   uniq <- unique(sub$value)
   is_binary <- length(uniq) == 2L && all(uniq %in% c(0, 1))

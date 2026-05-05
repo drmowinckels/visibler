@@ -46,17 +46,7 @@ stability_stretches <- function(visible, margin = 0.25, min_days = 21L) {
   )
   full <- full[order(full$odate), , drop = FALSE]
 
-  half <- 3L
-  n <- nrow(full)
-  smoothed <- rep(NA_real_, n)
-  for (i in seq_len(n)) {
-    lo <- max(1L, i - half)
-    hi <- min(n, i + half)
-    window <- full$value[lo:hi]
-    if (sum(!is.na(window)) >= 4L) {
-      smoothed[i] <- mean(window, na.rm = TRUE)
-    }
-  }
+  smoothed <- centred_smooth(full$value, half = 3L, min_n = 4L)
 
   med <- stats::median(smoothed, na.rm = TRUE)
   if (is.na(med)) {

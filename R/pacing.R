@@ -69,33 +69,38 @@ pem_lag_correlations <- function(
   joined <- merge(joined, stab, by = "odate", all.x = TRUE)
   joined <- joined[order(joined$odate), , drop = FALSE]
 
-  rows <- list()
-  for (tr in available) {
-    x <- joined[[tr]]
-    for (L in lags) {
+  grid <- expand.grid(
+    tracker = available,
+    lag = as.integer(lags),
+    stringsAsFactors = FALSE
+  )
+  results <- Map(
+    function(tr, L) {
+      x <- joined[[tr]]
       y <- shift_lead(joined$stab, L)
       ok <- !is.na(x) & !is.na(y)
       n <- sum(ok)
       if (n < min_pairs) {
-        next
+        return(c(r = NA_real_, n = n))
       }
       r <- suppressWarnings(stats::cor(x[ok], y[ok]))
-      if (is.na(r)) {
-        next
-      }
-      rows[[length(rows) + 1L]] <- data.frame(
-        tracker = tr,
-        lag = as.integer(L),
-        r = r,
-        n = n,
-        stringsAsFactors = FALSE
-      )
-    }
-  }
-  if (length(rows) == 0L) {
+      c(r = r, n = n)
+    },
+    grid$tracker,
+    grid$lag
+  )
+  stats <- do.call(rbind, results)
+  out <- data.frame(
+    tracker = grid$tracker,
+    lag = grid$lag,
+    r = stats[, "r"],
+    n = as.integer(stats[, "n"]),
+    stringsAsFactors = FALSE
+  )
+  out <- out[!is.na(out$r), , drop = FALSE]
+  if (nrow(out) == 0L) {
     return(empty_pem())
   }
-  out <- do.call(rbind, rows)
   rownames(out) <- NULL
   out
 }
@@ -291,21 +296,16 @@ roll_mean <- function(x, k = 7L, min_k = 4L) {
   if (n == 0L) {
     return(numeric())
   }
-  weight <- rep(1, k)
   finite <- !is.na(x)
-  sums <- as.numeric(stats::filter(
-    ifelse(finite, x, 0),
-    weight,
-    sides = 1L
-  ))
-  counts <- as.numeric(stats::filter(as.numeric(finite), weight, sides = 1L))
-  for (i in seq_len(min(k - 1L, n))) {
-    lo <- 1L
-    sums[i] <- sum(x[lo:i], na.rm = TRUE)
-    counts[i] <- sum(finite[lo:i])
-  }
+  zero_filled <- replace(x, !finite, 0)
+  cs_sum <- c(0, cumsum(zero_filled))
+  cs_n <- c(0, cumsum(finite))
+  hi <- seq_len(n)
+  lo <- pmax(1L, hi - k + 1L)
+  sums <- cs_sum[hi + 1L] - cs_sum[lo]
+  counts <- cs_n[hi + 1L] - cs_n[lo]
   out <- rep(NA_real_, n)
-  ok <- !is.na(counts) & counts >= min_k
+  ok <- counts >= min_k
   out[ok] <- sums[ok] / counts[ok]
   out
 }

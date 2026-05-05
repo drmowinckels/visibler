@@ -29,18 +29,14 @@
 compare_trackers <- function(visible, a, b, max_lag = 14L, min_pairs = 10L) {
   require_visible(visible)
   if (a == b) {
-    stop("`a` and `b` must be different trackers.", call. = FALSE)
+    cli::cli_abort("{.arg a} and {.arg b} must be different trackers.")
   }
   obs <- visible$observations
   available <- intersect(c(a, b), unique(obs$tracker))
   missing_trackers <- setdiff(c(a, b), available)
   if (length(missing_trackers) > 0L) {
-    stop(
-      sprintf(
-        "No observations for tracker(s): %s.",
-        paste(sQuote(missing_trackers), collapse = ", ")
-      ),
-      call. = FALSE
+    cli::cli_abort(
+      "No observations for tracker{?s}: {.val {missing_trackers}}."
     )
   }
   pair <- obs[obs$tracker %in% c(a, b) & !is.na(obs$value), , drop = FALSE]

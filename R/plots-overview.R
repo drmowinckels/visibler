@@ -135,7 +135,7 @@ plot_trends <- function(
 #' @export
 plot_burden <- function(burden) {
   if (nrow(burden) == 0L) {
-    stop("`burden` is empty.", call. = FALSE)
+    cli::cli_abort("{.arg burden} is empty.")
   }
   ggplot(burden, aes(x = odate, y = burden)) +
     geom_hline(yintercept = 0, linewidth = 0.4) +

@@ -11,13 +11,11 @@
 #' @export
 plot_pem <- function(pem) {
   if (nrow(pem) == 0L) {
-    stop("`pem` is empty - no usable lag correlations.", call. = FALSE)
+    cli::cli_abort("{.arg pem} is empty - no usable lag correlations.")
   }
-  pem$best <- FALSE
-  for (tr in unique(pem$tracker)) {
-    idx <- which(pem$tracker == tr)
-    pem$best[idx[which.max(abs(pem$r[idx]))]] <- TRUE
-  }
+  abs_r <- abs(pem$r)
+  per_tracker_max <- ave(abs_r, pem$tracker, FUN = max)
+  pem$best <- abs_r == per_tracker_max
   ggplot(
     pem,
     aes(x = factor(lag), y = r, fill = best)
@@ -49,7 +47,7 @@ plot_pem <- function(pem) {
 #' @export
 plot_envelope <- function(envelope) {
   if (nrow(envelope) == 0L) {
-    stop("`envelope` is empty.", call. = FALSE)
+    cli::cli_abort("{.arg envelope} is empty.")
   }
   envelope$ex_bin <- factor(
     envelope$ex_bin,
@@ -93,7 +91,7 @@ plot_envelope <- function(envelope) {
 #' @export
 plot_pacing <- function(pacing) {
   if (nrow(pacing) == 0L) {
-    stop("`pacing` is empty.", call. = FALSE)
+    cli::cli_abort("{.arg pacing} is empty.")
   }
   df <- pacing[!is.na(pacing$pacing), , drop = FALSE]
   df$above <- pmax(df$pacing, 0)
@@ -138,7 +136,7 @@ plot_pacing <- function(pacing) {
 #' @export
 plot_crashes <- function(crashes) {
   if (nrow(crashes) == 0L) {
-    stop("`crashes` is empty.", call. = FALSE)
+    cli::cli_abort("{.arg crashes} is empty.")
   }
   ggplot(
     crashes,
@@ -170,7 +168,7 @@ plot_crashes <- function(crashes) {
 #' @export
 plot_recovery <- function(recovery) {
   if (nrow(recovery) == 0L) {
-    stop("`recovery` is empty.", call. = FALSE)
+    cli::cli_abort("{.arg recovery} is empty.")
   }
   ggplot(
     recovery,

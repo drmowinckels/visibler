@@ -121,12 +121,14 @@ cycle_summary <- function(
   daily <- aggregate(value ~ tracker + odate, obs, mean)
 
   idx <- findInterval(daily$odate, cycles$start)
-  in_cycle <- idx >= 1L & idx <= nrow(cycles)
-  in_cycle[in_cycle] <- daily$odate[in_cycle] <= cycles$end[idx[in_cycle]]
-  daily$cycle_id <- ifelse(in_cycle, cycles$cycle_id[idx], NA_integer_)
+  safe_idx <- pmax(idx, 1L)
+  in_cycle <- idx >= 1L &
+    idx <= nrow(cycles) &
+    daily$odate <= cycles$end[safe_idx]
+  daily$cycle_id <- ifelse(in_cycle, cycles$cycle_id[safe_idx], NA_integer_)
   daily$cycle_day <- ifelse(
     in_cycle,
-    as.integer(daily$odate - cycles$start[idx]) + 1L,
+    as.integer(daily$odate - cycles$start[safe_idx]) + 1L,
     NA_integer_
   )
   daily <- daily[
