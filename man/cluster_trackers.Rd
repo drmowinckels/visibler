@@ -26,6 +26,6 @@ it with their dendrogram tool of choice.
 \examples{
 v <- prepare_visible(visible_data)
 m <- visible_matrix(v)
-if (ncol(m) >= 3L) cluster_trackers(m)
+cluster_trackers(m)
 
 }

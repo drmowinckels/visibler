@@ -29,6 +29,6 @@ matrix so that similarly-behaving trackers sit near each other (using
 \examples{
 v <- prepare_visible(visible_data)
 m <- visible_matrix(v)
-if (ncol(m) >= 3L) tracker_correlations(m)[1:3, 1:3]
+tracker_correlations(m)[1:3, 1:3]
 
 }

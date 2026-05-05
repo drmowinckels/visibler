@@ -18,7 +18,7 @@
 #' @examples
 #' v <- prepare_visible(visible_data)
 #' m <- visible_matrix(v)
-#' if (ncol(m) >= 3L) tracker_correlations(m)[1:3, 1:3]
+#' tracker_correlations(m)[1:3, 1:3]
 #'
 #' @export
 tracker_correlations <- function(mat, reorder = TRUE, method = "pearson") {
@@ -77,7 +77,7 @@ pairwise_cor_trim <- function(mat, method = "pearson") {
 #' @examples
 #' v <- prepare_visible(visible_data)
 #' m <- visible_matrix(v)
-#' if (ncol(m) >= 3L) cluster_trackers(m)
+#' cluster_trackers(m)
 #'
 #' @export
 cluster_trackers <- function(

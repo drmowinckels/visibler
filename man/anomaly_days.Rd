@@ -35,6 +35,6 @@ when at least \code{min_spikes} trackers spike at once.
 \examples{
 v <- prepare_visible(visible_data)
 m <- visible_matrix(v)
-if (ncol(m) >= 5L) head(anomaly_days(m))
+head(anomaly_days(m))
 
 }
