@@ -64,3 +64,4 @@ reference:
     contents:
       - tracker_summary
       - compare_trackers
+      - tracker_overlay

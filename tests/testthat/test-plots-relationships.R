@@ -50,3 +50,33 @@ describe("plot_anomalies()", {
     )
   })
 })
+
+describe("plot_overlay()", {
+  it("returns a ggplot for the default (un-faceted) layout", {
+    ov <- tracker_overlay(
+      load_sample_visible(),
+      c("HR Variability", "Stability Score")
+    )
+    p <- plot_overlay(ov)
+    expect_s3_class(p, "ggplot")
+  })
+
+  it("facets by tracker when facet = TRUE", {
+    ov <- tracker_overlay(
+      load_sample_visible(),
+      c("HR Variability", "Resting HR", "Stability Score")
+    )
+    p <- plot_overlay(ov, facet = TRUE)
+    expect_s3_class(p$facet, "FacetWrap")
+  })
+
+  it("errors on empty input", {
+    empty <- list(scaled = data.frame(
+      tracker = factor(),
+      odate = as.Date(character()),
+      value = numeric(),
+      z = numeric()
+    ))
+    expect_error(plot_overlay(empty), "empty")
+  })
+})
