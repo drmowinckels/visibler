@@ -36,6 +36,11 @@ describe("plot_burden()", {
     p <- plot_burden(burden)
     expect_s3_class(p, "ggplot")
   })
+
+  it("errors on empty input", {
+    empty <- daily_burden(matrix(numeric(), nrow = 0L, ncol = 0L))
+    expect_error(plot_burden(empty), "empty")
+  })
 })
 
 describe("plot_change_points()", {

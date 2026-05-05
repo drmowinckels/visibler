@@ -35,8 +35,8 @@ tracker_summary <- function(visible, tracker, week_start = 1L) {
   if (nrow(sub) == 0L) {
     stop(sprintf("No observations for tracker '%s'.", tracker), call. = FALSE)
   }
-  is_binary <- length(unique(sub$value)) <= 2L &&
-    all(sub$value %in% c(0, 1))
+  uniq <- unique(sub$value)
+  is_binary <- length(uniq) == 2L && all(uniq %in% c(0, 1))
 
   shift <- (week_start - 1L) %% 7L
   weekday_labels <- c("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")

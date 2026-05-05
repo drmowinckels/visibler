@@ -136,7 +136,7 @@ plot_compare <- function(compare, a = NULL, b = NULL) {
     ) +
     geom_point(size = 2) +
     labs(
-      x = sprintf("Days of shift (negative = %s tends to lead)", b),
+      x = sprintf("Days of shift (negative = %s tends to lead)", a),
       y = "Cross-correlation",
       title = "Does one tracker lead the other?"
     )
@@ -156,6 +156,9 @@ plot_compare <- function(compare, a = NULL, b = NULL) {
 #' plot_anomalies(anomaly_days(visible_matrix(v)))
 #' @export
 plot_anomalies <- function(anomalies) {
+  if (nrow(anomalies) == 0L) {
+    stop("`anomalies` is empty.", call. = FALSE)
+  }
   threshold <- attr(anomalies, "min_spikes")
   ggplot(
     anomalies,

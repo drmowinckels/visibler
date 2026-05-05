@@ -50,14 +50,21 @@ detect_change_points <- function(
     if (nrow(df) < min_obs) {
       return(NULL)
     }
-    cp <- suppressWarnings(
-      changepoint::cpt.mean(
-        df$value,
-        method = "BinSeg",
-        Q = max_breaks,
-        penalty = "BIC"
-      )
+    Q <- min(max_breaks, max(1L, nrow(df) %/% 2L - 1L))
+    cp <- tryCatch(
+      suppressWarnings(
+        changepoint::cpt.mean(
+          df$value,
+          method = "BinSeg",
+          Q = Q,
+          penalty = "BIC"
+        )
+      ),
+      error = function(e) NULL
     )
+    if (is.null(cp)) {
+      return(NULL)
+    }
     idx <- changepoint::cpts(cp)
     if (length(idx) == 0L) {
       return(NULL)

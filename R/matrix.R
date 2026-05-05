@@ -36,7 +36,7 @@ visible_matrix <- function(visible, min_obs = 6L, exclude_funcap = TRUE) {
     na.action = stats::na.pass
   )
   daily$var <- paste(daily$category, daily$tracker, sep = " - ")
-  wide <- tidyr::pivot_wider(
+  wide <- pivot_wider_simple(
     daily[, c("odate", "var", "value")],
     names_from = "var",
     values_from = "value"

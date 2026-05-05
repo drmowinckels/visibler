@@ -8,8 +8,9 @@
 #' tracker name is normalised from `"HRV"` to `"HR Variability"` to match
 #' the user-facing label used elsewhere in the export.
 #'
-#' @param raw A data frame from [read_visible()], or a character scalar /
-#'   path that will be passed through [read_visible()].
+#' @param raw A data frame from [read_visible()], or a character scalar.
+#'   A scalar containing a newline is treated as raw CSV text; anything
+#'   else is treated as a file path. Both are forwarded to [read_visible()].
 #' @param multi_year_threshold Number of days at which the dataset is
 #'   considered multi-year. Defaults to 540 (~18 months), matching the
 #'   threshold used in the Visible Explorer site.
@@ -33,10 +34,10 @@
 #' @export
 prepare_visible <- function(raw, multi_year_threshold = 540L) {
   if (is.character(raw) && length(raw) == 1L) {
-    raw <- if (file.exists(raw)) {
-      read_visible(path = raw)
-    } else {
+    raw <- if (grepl("\n", raw, fixed = TRUE)) {
       read_visible(text = raw)
+    } else {
+      read_visible(path = raw)
     }
   }
   required <- c(
@@ -47,10 +48,9 @@ prepare_visible <- function(raw, multi_year_threshold = 540L) {
   )
   missing <- setdiff(required, names(raw))
   if (length(missing) > 0L) {
-    stop(
-      "`raw` is missing column(s): ",
-      paste(missing, collapse = ", "),
-      call. = FALSE
+    cli::cli_abort(
+      "{.arg raw} is missing column(s): {.field {missing}}.",
+      call = NULL
     )
   }
 
@@ -70,11 +70,23 @@ prepare_visible <- function(raw, multi_year_threshold = 540L) {
   rownames(notes) <- NULL
 
   trackers <- raw[raw$tracker_name != "Note", , drop = FALSE]
+  raw_value <- trackers$observation_value
+  parsed_value <- suppressWarnings(as.numeric(raw_value))
+  bad <- !is.na(raw_value) & nzchar(raw_value) & is.na(parsed_value)
+  if (any(bad)) {
+    cli::cli_warn(
+      c(
+        "Dropped {sum(bad)} non-numeric {.field observation_value} row{?s}.",
+        i = "First offender: {.val {raw_value[which(bad)[1L]]}}."
+      ),
+      call = NULL
+    )
+  }
   observations <- data.frame(
     odate = as.Date(trackers$observation_date),
     category = trackers$tracker_category,
     tracker = trackers$tracker_name,
-    value = suppressWarnings(as.numeric(trackers$observation_value)),
+    value = parsed_value,
     stringsAsFactors = FALSE
   )
   observations$tracker[observations$tracker == "HRV"] <- "HR Variability"
@@ -125,33 +137,33 @@ prepare_visible <- function(raw, multi_year_threshold = 540L) {
 #' @export
 print.visible <- function(x, ...) {
   obs <- x$observations
-  cat("<visible export>\n")
-  cat(sprintf(
-    "  observations : %s rows over %d days\n",
+  cli::cat_line("<visible export>")
+  cli::cat_line(sprintf(
+    "  observations : %s rows over %d days",
     format(nrow(obs), big.mark = ","),
     length(unique(obs$odate))
   ))
-  cat(sprintf(
-    "  trackers     : %d  |  categories : %d  |  notes : %d\n",
+  cli::cat_line(sprintf(
+    "  trackers     : %d  |  categories : %d  |  notes : %d",
     length(unique(obs$tracker)),
     length(unique(obs$category)),
     nrow(x$notes)
   ))
   if (nrow(obs) > 0L) {
-    cat(sprintf(
-      "  span         : %s -> %s (%d days, %s)\n",
+    cli::cat_line(sprintf(
+      "  span         : %s -> %s (%d days, %s)",
       format(min(obs$odate, na.rm = TRUE)),
       format(max(obs$odate, na.rm = TRUE)),
       x$span_days,
       if (x$is_multi_year) "multi-year" else "single-year"
     ))
-    cat(sprintf(
-      "  recent       : from %s (%s)\n",
+    cli::cat_line(sprintf(
+      "  recent       : from %s (%s)",
       format(x$recent_cutoff),
       x$recent_label
     ))
   } else {
-    cat("  span         : <no observations>\n")
+    cli::cat_line("  span         : <no observations>")
   }
   invisible(x)
 }
@@ -160,9 +172,9 @@ is_visible <- function(x) inherits(x, "visible")
 
 require_visible <- function(x, arg = "visible") {
   if (!is_visible(x)) {
-    stop(
-      sprintf("`%s` must be a <visible> object from prepare_visible().", arg),
-      call. = FALSE
+    cli::cli_abort(
+      "{.arg {arg}} must be a {.cls visible} object from {.fn prepare_visible}.",
+      call = parent.frame()
     )
   }
   invisible(x)

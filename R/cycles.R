@@ -8,8 +8,10 @@
 #' @param visible A `visible` object from [prepare_visible()].
 #' @param min_length Minimum cycle length in days to retain. Defaults to 18.
 #' @param max_length Maximum cycle length in days to retain. Defaults to 45.
-#' @param gap_days Minimum days between bleeds for them to count as
-#'   separate cycles (filters out same-cycle gaps). Defaults to 2.
+#' @param gap_days Maximum gap (in days) between consecutive bleed days
+#'   that still belongs to the same cycle. Two bleed days separated by
+#'   more than `gap_days` are treated as the start of a new cycle.
+#'   Defaults to 2.
 #'
 #' @return A data frame with columns `cycle_id`, `start`, `end`, `length`.
 #'   Empty data frame if fewer than two cycles can be detected.
@@ -44,7 +46,6 @@ detect_cycles <- function(
 
   ends <- c(starts[-1L] - 1L, max(obs$odate, na.rm = TRUE))
   cycles <- data.frame(
-    cycle_id = seq_along(starts),
     start = starts,
     end = ends
   )
@@ -54,10 +55,12 @@ detect_cycles <- function(
     ,
     drop = FALSE
   ]
-  rownames(cycles) <- NULL
   if (nrow(cycles) < 2L) {
     return(empty_cycles())
   }
+  cycles$cycle_id <- seq_len(nrow(cycles))
+  cycles <- cycles[, c("cycle_id", "start", "end", "length"), drop = FALSE]
+  rownames(cycles) <- NULL
   cycles
 }
 
@@ -117,17 +120,15 @@ cycle_summary <- function(
 
   daily <- aggregate(value ~ tracker + odate, obs, mean)
 
-  assign_cycle <- function(d) {
-    hits <- which(cycles$start <= d & cycles$end >= d)
-    if (length(hits) == 0L) {
-      return(c(NA_integer_, NA_integer_))
-    }
-    idx <- max(hits)
-    c(cycles$cycle_id[idx], as.integer(d - cycles$start[idx]) + 1L)
-  }
-  assigned <- t(vapply(daily$odate, assign_cycle, integer(2L)))
-  daily$cycle_id <- assigned[, 1L]
-  daily$cycle_day <- assigned[, 2L]
+  idx <- findInterval(daily$odate, cycles$start)
+  in_cycle <- idx >= 1L & idx <= nrow(cycles)
+  in_cycle[in_cycle] <- daily$odate[in_cycle] <= cycles$end[idx[in_cycle]]
+  daily$cycle_id <- ifelse(in_cycle, cycles$cycle_id[idx], NA_integer_)
+  daily$cycle_day <- ifelse(
+    in_cycle,
+    as.integer(daily$odate - cycles$start[idx]) + 1L,
+    NA_integer_
+  )
   daily <- daily[
     !is.na(daily$cycle_day) & daily$cycle_day <= max_day,
     ,

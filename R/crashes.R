@@ -49,7 +49,7 @@ crash_episodes <- function(
   episodes <- rle_episodes(full$crashed, full$odate)
   episodes$severity <- cut(
     episodes$length,
-    breaks = c(0L, mild, moderate, .Machine$integer.max),
+    breaks = c(0, mild, moderate, Inf),
     labels = c("Mild", "Moderate", "Severe"),
     right = TRUE
   )

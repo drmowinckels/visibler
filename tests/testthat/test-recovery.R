@@ -25,10 +25,10 @@ describe("recovery_trajectory()", {
     plain <- recovery_trajectory(v, m, invert_trackers = character(0))
     rh_flipped <- flipped$mean_z[flipped$tracker == "Resting HR"]
     rh_plain <- plain$mean_z[plain$tracker == "Resting HR"]
-    if (length(rh_flipped) > 0L && length(rh_plain) > 0L) {
-      expect_equal(rh_flipped, -rh_plain)
-    } else {
-      succeed()
-    }
+    skip_if(
+      length(rh_flipped) == 0L || length(rh_plain) == 0L,
+      "fixture produced no Resting HR recovery rows"
+    )
+    expect_equal(rh_flipped, -rh_plain)
   })
 })

@@ -59,11 +59,7 @@ compare_trackers <- function(visible, a, b, max_lag = 14L, min_pairs = 10L) {
   scaled <- do.call(rbind, scaled_parts)
   rownames(scaled) <- NULL
 
-  wide <- as.data.frame(tidyr::pivot_wider(
-    pair,
-    names_from = "tracker",
-    values_from = "value"
-  ))
+  wide <- pivot_wider_simple(pair, names_from = "tracker", values_from = "value")
   paired <- wide[
     stats::complete.cases(wide[, c(a, b), drop = FALSE]),
     ,

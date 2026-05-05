@@ -42,4 +42,11 @@ describe("plot_anomalies()", {
     p <- plot_anomalies(anomaly_days(load_sample_matrix()))
     expect_s3_class(p, "ggplot")
   })
+
+  it("errors on empty input", {
+    expect_error(
+      plot_anomalies(anomaly_days(matrix(numeric(), nrow = 0L, ncol = 0L))),
+      "empty"
+    )
+  })
 })

@@ -54,11 +54,7 @@ pem_lag_correlations <- function(
 
   ex <- obs[obs$tracker %in% available, , drop = FALSE]
   ex <- aggregate(value ~ odate + tracker, ex, max)
-  ex_wide <- tidyr::pivot_wider(
-    ex,
-    names_from = "tracker",
-    values_from = "value"
-  )
+  ex_wide <- pivot_wider_simple(ex, names_from = "tracker", values_from = "value")
 
   stab <- obs[obs$tracker == "Stability Score", , drop = FALSE]
   if (nrow(stab) == 0L) {
@@ -168,11 +164,7 @@ exertion_envelope <- function(
 
   ex <- obs[obs$tracker %in% available, , drop = FALSE]
   ex <- aggregate(value ~ odate + tracker, ex, max)
-  ex_wide <- tidyr::pivot_wider(
-    ex,
-    names_from = "tracker",
-    values_from = "value"
-  )
+  ex_wide <- pivot_wider_simple(ex, names_from = "tracker", values_from = "value")
 
   stab <- obs[obs$tracker == "Stability Score", , drop = FALSE]
   if (nrow(stab) == 0L) {
@@ -269,11 +261,7 @@ pacing_score <- function(
 
   ex <- obs[obs$tracker %in% available, , drop = FALSE]
   ex <- aggregate(value ~ odate + tracker, ex, max)
-  ex_wide <- tidyr::pivot_wider(
-    ex,
-    names_from = "tracker",
-    values_from = "value"
-  )
+  ex_wide <- pivot_wider_simple(ex, names_from = "tracker", values_from = "value")
 
   stab <- obs[obs$tracker == "Stability Score", , drop = FALSE]
   stab <- aggregate(value ~ odate, stab, mean)
@@ -300,12 +288,25 @@ pacing_score <- function(
 
 roll_mean <- function(x, k = 7L, min_k = 4L) {
   n <- length(x)
-  out <- rep(NA_real_, n)
-  for (i in seq_len(n)) {
-    lo <- max(1L, i - k + 1L)
-    v <- x[lo:i]
-    if (sum(!is.na(v)) >= min_k) out[i] <- mean(v, na.rm = TRUE)
+  if (n == 0L) {
+    return(numeric())
   }
+  weight <- rep(1, k)
+  finite <- !is.na(x)
+  sums <- as.numeric(stats::filter(
+    ifelse(finite, x, 0),
+    weight,
+    sides = 1L
+  ))
+  counts <- as.numeric(stats::filter(as.numeric(finite), weight, sides = 1L))
+  for (i in seq_len(min(k - 1L, n))) {
+    lo <- 1L
+    sums[i] <- sum(x[lo:i], na.rm = TRUE)
+    counts[i] <- sum(finite[lo:i])
+  }
+  out <- rep(NA_real_, n)
+  ok <- !is.na(counts) & counts >= min_k
+  out[ok] <- sums[ok] / counts[ok]
   out
 }
 
