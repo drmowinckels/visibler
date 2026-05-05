@@ -18,23 +18,47 @@
 #' @examples
 #' v <- prepare_visible(visible_data)
 #' m <- visible_matrix(v)
-#' if (ncol(m) >= 3L) tracker_correlations(m)[1:3, 1:3]
+#' tracker_correlations(m)[1:3, 1:3]
 #'
 #' @export
 tracker_correlations <- function(mat, reorder = TRUE, method = "pearson") {
   if (!is.matrix(mat) || ncol(mat) < 2L) {
-    stop("`mat` must be a matrix with at least two columns.", call. = FALSE)
+    cli::cli_abort("{.arg mat} must be a matrix with at least two columns.")
   }
-  cm <- suppressWarnings(
-    stats::cor(mat, use = "pairwise.complete.obs", method = method)
-  )
-  cm[is.na(cm)] <- 0
+  cm <- pairwise_cor_trim(mat, method = method)
+  if (ncol(cm) < 2L) {
+    cli::cli_abort("Fewer than two columns share enough overlap to correlate.")
+  }
   if (isTRUE(reorder) && ncol(cm) >= 3L) {
     d <- stats::as.dist(1 - abs(cm))
     ord <- stats::hclust(d, method = "average")$order
     cm <- cm[ord, ord, drop = FALSE]
   }
   diag(cm) <- NA_real_
+  cm
+}
+
+pairwise_cor_trim <- function(mat, method = "pearson") {
+  cm <- suppressWarnings(
+    stats::cor(mat, use = "pairwise.complete.obs", method = method)
+  )
+  off_diag <- row(cm) != col(cm)
+  off_diag_all_na <- colSums(is.na(cm) & off_diag) == ncol(cm) - 1L
+  if (any(off_diag_all_na)) {
+    cli::cli_warn(
+      "Dropped {sum(off_diag_all_na)} tracker{?s} with no overlap to others: \\
+       {.val {colnames(mat)[off_diag_all_na]}}."
+    )
+    cm <- cm[!off_diag_all_na, !off_diag_all_na, drop = FALSE]
+  }
+  remaining_na <- is.na(cm) & row(cm) != col(cm)
+  if (any(remaining_na)) {
+    cli::cli_warn(
+      "{sum(remaining_na) %/% 2L} tracker pair{?s} lacked overlap; \\
+       treating as r = 0 for clustering."
+    )
+    cm[remaining_na] <- 0
+  }
   cm
 }
 
@@ -53,7 +77,7 @@ tracker_correlations <- function(mat, reorder = TRUE, method = "pearson") {
 #' @examples
 #' v <- prepare_visible(visible_data)
 #' m <- visible_matrix(v)
-#' if (ncol(m) >= 3L) cluster_trackers(m)
+#' cluster_trackers(m)
 #'
 #' @export
 cluster_trackers <- function(
@@ -62,12 +86,12 @@ cluster_trackers <- function(
   hclust_method = "ward.D2"
 ) {
   if (!is.matrix(mat) || ncol(mat) < 3L) {
-    stop("`mat` must be a matrix with at least three columns.", call. = FALSE)
+    cli::cli_abort("{.arg mat} must be a matrix with at least three columns.")
   }
-  cm <- suppressWarnings(
-    stats::cor(mat, use = "pairwise.complete.obs", method = method)
-  )
-  cm[is.na(cm)] <- 0
+  cm <- pairwise_cor_trim(mat, method = method)
+  if (ncol(cm) < 3L) {
+    cli::cli_abort("Fewer than three columns share enough overlap to cluster.")
+  }
   d <- stats::as.dist(1 - abs(cm))
   stats::hclust(d, method = hclust_method)
 }

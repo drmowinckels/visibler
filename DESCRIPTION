@@ -28,11 +28,11 @@ Suggests:
 Config/testthat/edition: 3
 Imports:
     changepoint,
+    cli,
     ggdendro,
     ggplot2,
     patchwork,
     stats,
-    tidyr,
     utils
 Depends: 
     R (>= 3.5)

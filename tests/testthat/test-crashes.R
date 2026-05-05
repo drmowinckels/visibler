@@ -9,17 +9,15 @@ describe("crash_episodes()", {
 
   it("classifies severity by run length", {
     out <- crash_episodes(load_sample_visible())
+    expect_setequal(
+      as.character(unique(out$severity)),
+      c("Mild", "Moderate", "Severe")
+    )
     by_severity <- split(out, out$severity)
-    if (nrow(by_severity[["Mild"]]) > 0L) {
-      expect_true(all(by_severity[["Mild"]]$length == 1L))
-    }
-    if (nrow(by_severity[["Moderate"]]) > 0L) {
-      mod <- by_severity[["Moderate"]]$length
-      expect_true(all(mod >= 2L & mod <= 3L))
-    }
-    if (nrow(by_severity[["Severe"]]) > 0L) {
-      expect_true(all(by_severity[["Severe"]]$length >= 4L))
-    }
+    expect_true(all(by_severity[["Mild"]]$length == 1L))
+    mod <- by_severity[["Moderate"]]$length
+    expect_true(all(mod >= 2L & mod <= 3L))
+    expect_true(all(by_severity[["Severe"]]$length >= 4L))
   })
 
   it("returns empty when no Crash tracker is present", {

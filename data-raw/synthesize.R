@@ -1,11 +1,9 @@
 #!/usr/bin/env Rscript
-# Synthesise sample Visible exports for examples and tests.
+# Synthesise the bundled `visible_data` package dataset.
 #
-# Generates two CSVs in inst/extdata/:
-#   * sample-visible.csv            (~1 year)   - default for examples/tests
-#   * sample-visible-multiyear.csv  (~3 years)  - exercises the multi-year path
-#
-# Story arc baked into the multi-year version:
+# Writes data/visible_data.rda via usethis::use_data(). The series spans
+# three years and bakes in a deliberate story arc so analysis functions
+# have something to find:
 #   ~Year -3 Post-viral onset, severe.
 #   Year -2  Slow improvement, many crashes; pacing/rehab around month 12.
 #   Mid Y -1 Setback after a re-infection - a clear, detectable change point.

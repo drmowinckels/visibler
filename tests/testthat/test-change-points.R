@@ -15,11 +15,8 @@ describe("detect_change_points()", {
 
   it("respects max_breaks", {
     out <- detect_change_points(load_sample_visible(), max_breaks = 1L)
-    if (nrow(out) > 0L) {
-      counts <- table(out$tracker)
-      expect_true(all(counts <= 1L))
-    } else {
-      succeed()
-    }
+    skip_if(nrow(out) == 0L, "no change points detected on sample data")
+    counts <- table(out$tracker)
+    expect_true(all(counts <= 1L))
   })
 })

@@ -7,8 +7,9 @@
 prepare_visible(raw, multi_year_threshold = 540L)
 }
 \arguments{
-\item{raw}{A data frame from \code{\link[=read_visible]{read_visible()}}, or a character scalar /
-path that will be passed through \code{\link[=read_visible]{read_visible()}}.}
+\item{raw}{A data frame from \code{\link[=read_visible]{read_visible()}}, or a character scalar.
+A scalar containing a newline is treated as raw CSV text; anything
+else is treated as a file path. Both are forwarded to \code{\link[=read_visible]{read_visible()}}.}
 
 \item{multi_year_threshold}{Number of days at which the dataset is
 considered multi-year. Defaults to 540 (~18 months), matching the

@@ -9,6 +9,5 @@
 "_PACKAGE"
 
 #' @import ggplot2
-#' @importFrom stats aggregate as.dist cor hclust median quantile sd setNames
-#' @importFrom utils head tail
+#' @importFrom stats aggregate as.dist cor hclust median quantile sd
 NULL

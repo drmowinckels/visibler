@@ -134,6 +134,9 @@ plot_trends <- function(
 #' plot_burden(daily_burden(visible_matrix(v)))
 #' @export
 plot_burden <- function(burden) {
+  if (nrow(burden) == 0L) {
+    cli::cli_abort("{.arg burden} is empty.")
+  }
   ggplot(burden, aes(x = odate, y = burden)) +
     geom_hline(yintercept = 0, linewidth = 0.4) +
     geom_point(alpha = 0.4, size = 0.9) +

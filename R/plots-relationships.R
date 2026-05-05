@@ -12,7 +12,7 @@
 #' @export
 plot_correlations <- function(cm) {
   if (!is.matrix(cm) || nrow(cm) == 0L) {
-    stop("`cm` must be a non-empty correlation matrix.", call. = FALSE)
+    cli::cli_abort("{.arg cm} must be a non-empty correlation matrix.")
   }
   df <- data.frame(
     var1 = factor(rownames(cm)[row(cm)], levels = rownames(cm)),
@@ -52,7 +52,7 @@ plot_correlations <- function(cm) {
 #' @export
 plot_clusters <- function(hc, strip_prefix = TRUE) {
   if (!inherits(hc, "hclust")) {
-    stop("`hc` must be an hclust object.", call. = FALSE)
+    cli::cli_abort("{.arg hc} must be an {.cls hclust} object.")
   }
   ddata <- ggdendro::dendro_data(hc, type = "rectangle")
   seg <- ggdendro::segment(ddata)
@@ -136,12 +136,52 @@ plot_compare <- function(compare, a = NULL, b = NULL) {
     ) +
     geom_point(size = 2) +
     labs(
-      x = sprintf("Days of shift (negative = %s tends to lead)", b),
+      x = sprintf("Days of shift (negative = %s tends to lead)", a),
       y = "Cross-correlation",
       title = "Does one tracker lead the other?"
     )
 
   patchwork::wrap_plots(overlay, ccf, ncol = 1, heights = c(2, 1))
+}
+
+#' Plot a multi-tracker overlay
+#'
+#' Z-scored line chart of [tracker_overlay()] output, optionally
+#' faceted so each tracker gets its own panel.
+#'
+#' @param overlay Result of [tracker_overlay()].
+#' @param facet Whether to facet by tracker (one panel each) instead of
+#'   overlaying on a single plot. Defaults to `FALSE`.
+#' @return A `ggplot` object.
+#' @examples
+#' v <- prepare_visible(visible_data)
+#' ov <- tracker_overlay(
+#'   v,
+#'   c("HR Variability", "Resting HR", "Stability Score")
+#' )
+#' plot_overlay(ov)
+#' @export
+plot_overlay <- function(overlay, facet = FALSE) {
+  if (nrow(overlay$scaled) == 0L) {
+    cli::cli_abort("{.arg overlay} is empty.")
+  }
+  p <- ggplot(
+    overlay$scaled,
+    aes(x = odate, y = z, colour = tracker)
+  ) +
+    geom_hline(yintercept = 0, linewidth = 0.3) +
+    geom_line(alpha = 0.55, linewidth = 0.5) +
+    geom_smooth(method = "loess", formula = y ~ x, se = FALSE) +
+    labs(
+      x = NULL,
+      y = "Distance from each tracker's typical value",
+      title = "Trackers on a shared timeline",
+      colour = NULL
+    )
+  if (isTRUE(facet)) {
+    return(p + facet_wrap(~tracker, ncol = 1, scales = "free_y"))
+  }
+  p
 }
 
 #' Plot anomaly days
@@ -156,6 +196,9 @@ plot_compare <- function(compare, a = NULL, b = NULL) {
 #' plot_anomalies(anomaly_days(visible_matrix(v)))
 #' @export
 plot_anomalies <- function(anomalies) {
+  if (nrow(anomalies) == 0L) {
+    cli::cli_abort("{.arg anomalies} is empty.")
+  }
   threshold <- attr(anomalies, "min_spikes")
   ggplot(
     anomalies,

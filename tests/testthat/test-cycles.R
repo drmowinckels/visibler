@@ -65,6 +65,24 @@ describe("cycle_summary()", {
     expect_setequal(unique(out$tracker), c("Stability Score", "HR Variability"))
   })
 
+  it("ignores tracker dates before the first detected cycle", {
+    raw <- make_cycle_csv()
+    early_dates <- format(seq.Date(
+      as.Date("2023-11-01"),
+      as.Date("2023-12-30"),
+      by = 1L
+    ))
+    early_stab <- data.frame(
+      observation_date = early_dates,
+      tracker_name = "Stability Score",
+      tracker_category = "Symptoms",
+      observation_value = 3
+    )
+    v <- prepare_visible(rbind(early_stab, raw))
+    out <- cycle_summary(v, trackers = "Stability Score", min_n = 1L)
+    expect_true(all(out$cycle_day >= 1L))
+  })
+
   it("returns empty when fewer than two cycles", {
     raw <- data.frame(
       observation_date = format(as.Date("2024-01-01") + 0:9),

@@ -30,31 +30,24 @@ stability_calendar <- function(visible, week_start = 1L) {
   all_days <- data.frame(
     odate = seq.Date(date_range[1L], date_range[2L], by = "day")
   )
-  stab <- obs[obs$tracker == "Stability Score", , drop = FALSE]
-  if (nrow(stab) > 0L) {
-    daily <- aggregate(value ~ odate, stab, mean, na.rm = TRUE)
-  } else {
-    daily <- data.frame(odate = as.Date(character()), value = numeric())
-  }
+  daily <- daily_stability_means(obs)
   grid <- merge(all_days, daily, by = "odate", all.x = TRUE)
   grid <- grid[order(grid$odate), , drop = FALSE]
 
   shift <- (week_start - 1L) %% 7L
   grid$week_start <- grid$odate -
     ((as.integer(format(grid$odate, "%u")) - 1L - shift) %% 7L)
-
-  weekday_labels <- c("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-  weekday_labels <- weekday_labels[((seq_len(7L) - 1L + shift) %% 7L) + 1L]
-  grid$wday <- factor(
-    weekday_labels[
-      ((as.integer(format(grid$odate, "%u")) - 1L - shift) %% 7L) + 1L
-    ],
-    levels = weekday_labels,
-    ordered = TRUE
-  )
+  grid$wday <- weekday_factor(grid$odate, shift)
   grid$iso_week <- as.integer(format(grid$odate, "%V"))
   grid$iso_year <- as.integer(format(grid$odate, "%G"))
   grid$month <- as.integer(format(grid$odate, "%m"))
-  rownames(grid) <- NULL
-  grid
+  reset_rownames(grid)
+}
+
+daily_stability_means <- function(obs) {
+  stab <- obs[obs$tracker == "Stability Score", , drop = FALSE]
+  if (nrow(stab) == 0L) {
+    return(data.frame(odate = as.Date(character()), value = numeric()))
+  }
+  aggregate(value ~ odate, stab, mean, na.rm = TRUE)
 }

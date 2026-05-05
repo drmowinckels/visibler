@@ -17,7 +17,7 @@
 #' @examples
 #' v <- prepare_visible(visible_data)
 #' m <- visible_matrix(v)
-#' if (ncol(m) >= 5L) head(daily_burden(m))
+#' head(daily_burden(m))
 #'
 #' @export
 daily_burden <- function(mat, min_logged = 5L) {

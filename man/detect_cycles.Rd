@@ -13,8 +13,10 @@ detect_cycles(visible, min_length = 18L, max_length = 45L, gap_days = 2L)
 
 \item{max_length}{Maximum cycle length in days to retain. Defaults to 45.}
 
-\item{gap_days}{Minimum days between bleeds for them to count as
-separate cycles (filters out same-cycle gaps). Defaults to 2.}
+\item{gap_days}{Maximum gap (in days) between consecutive bleed days
+that still belongs to the same cycle. Two bleed days separated by
+more than \code{gap_days} are treated as the start of a new cycle.
+Defaults to 2.}
 }
 \value{
 A data frame with columns \code{cycle_id}, \code{start}, \code{end}, \code{length}.

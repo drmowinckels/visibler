@@ -28,6 +28,6 @@ Days with too few logged trackers are excluded.
 \examples{
 v <- prepare_visible(visible_data)
 m <- visible_matrix(v)
-if (ncol(m) >= 5L) head(daily_burden(m))
+head(daily_burden(m))
 
 }

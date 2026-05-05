@@ -25,27 +25,32 @@
 #' @export
 read_visible <- function(path = NULL, text = NULL) {
   if (is.null(path) && is.null(text)) {
-    stop("Supply either `path` or `text`.", call. = FALSE)
+    cli::cli_abort("Supply either {.arg path} or {.arg text}.")
   }
   if (!is.null(path) && !is.null(text)) {
-    stop("Supply only one of `path` or `text`.", call. = FALSE)
+    cli::cli_abort("Supply only one of {.arg path} or {.arg text}.")
   }
-  if (!is.null(path)) {
-    if (!file.exists(path)) {
-      stop("File not found: ", path, call. = FALSE)
-    }
-    raw <- utils::read.csv(path, stringsAsFactors = FALSE, check.names = FALSE)
-  } else {
-    if (!is.character(text) || length(text) != 1L) {
-      stop("`text` must be a length-one character vector.", call. = FALSE)
-    }
-    raw <- utils::read.csv(
-      text = text,
-      stringsAsFactors = FALSE,
-      check.names = FALSE
-    )
-  }
+  raw <- if (is.null(text)) read_visible_path(path) else read_visible_text(text)
   names(raw) <- trimws(names(raw))
+  validate_raw_columns_for_upload(raw)
+  raw
+}
+
+read_visible_path <- function(path) {
+  if (!file.exists(path)) {
+    cli::cli_abort("File not found: {.path {path}}.")
+  }
+  utils::read.csv(path, stringsAsFactors = FALSE, check.names = FALSE)
+}
+
+read_visible_text <- function(text) {
+  if (!is.character(text) || length(text) != 1L) {
+    cli::cli_abort("{.arg text} must be a length-one character vector.")
+  }
+  utils::read.csv(text = text, stringsAsFactors = FALSE, check.names = FALSE)
+}
+
+validate_raw_columns_for_upload <- function(raw) {
   required <- c(
     "observation_date",
     "tracker_name",
@@ -53,13 +58,11 @@ read_visible <- function(path = NULL, text = NULL) {
     "observation_value"
   )
   missing <- setdiff(required, names(raw))
-  if (length(missing) > 0L) {
-    stop(
-      "Uploaded file is missing column(s): ",
-      paste(missing, collapse = ", "),
-      ". Make sure you exported the file from Settings -> Export Data.",
-      call. = FALSE
-    )
+  if (length(missing) == 0L) {
+    return(invisible(raw))
   }
-  raw
+  cli::cli_abort(c(
+    "Uploaded file is missing column(s): {.field {missing}}.",
+    i = "Make sure you exported from Settings -> Export Data."
+  ))
 }
